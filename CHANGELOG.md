@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.2](https://github.com/Evaneos/cplugins/compare/v0.2.1...v0.2.2) (2026-11-30)
+
+
+### Bug Fixes
+
+* resolve plugin sources from marketplace.json ([#18](https://github.com/Evaneos/cplugins/issues/18)) ([fc8bf0f](https://github.com/Evaneos/cplugins/commit/fc8bf0fbac5c7fa4938645ed45f12dfb51a9478d))
+* status matches project-scope installs through symlinks ([#19](https://github.com/Evaneos/cplugins/issues/19)) ([da21877](https://github.com/Evaneos/cplugins/commit/da21877feac5ff7fb08fe97c836ca79e2b98bacb))
+
 ## [0.2.1](https://github.com/Evaneos/cplugins/compare/v0.2.0...v0.2.1) (2026-10-21)
 
 
