@@ -32,8 +32,19 @@ func runUndev(cmd *cobra.Command, args []string) error {
 	}
 
 	// Forgotten first: a record left behind would make repair undo the undev.
-	if err := loadDevState(cmd.ErrOrStderr()).forget(key); err != nil {
+	state := loadDevState(cmd.ErrOrStderr())
+	if err := state.forget(key); err != nil {
 		return fmt.Errorf("forgetting dev mode: %w", err)
+	}
+	restored, err := restoreMarketplace(cmd.OutOrStdout(), state, marketplaces, plugin.Marketplace)
+	if err != nil {
+		return err
+	}
+	if restored {
+		// The recache below reads the marketplace from its restored source.
+		if _, marketplaces, err = loadResources(); err != nil {
+			return err
+		}
 	}
 	if devModePath(cacheBaseDir(), plugin.Installs) == "" {
 		return fmt.Errorf("plugin %q is not in dev mode", key)

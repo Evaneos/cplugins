@@ -16,7 +16,8 @@ import (
 // soon as the marketplace publishes a new version, so dev mode is recorded
 // here, outside installed_plugins.json, for repair to restore it.
 //
-// Layout: {"plugins": {"<plugin@marketplace>": {"path": "<dev path>"}}}.
+// Layout: {"plugins": {"<plugin@marketplace>": {"path": "<dev path>"}}}, plus
+// the "marketplaces" origins of devmarketplace.go.
 // Unknown fields are kept on rewrite.
 
 func devStatePath() string {
@@ -24,8 +25,9 @@ func devStatePath() string {
 }
 
 type devState struct {
-	doc     map[string]any
-	plugins map[string]any
+	doc          map[string]any
+	plugins      map[string]any
+	marketplaces map[string]any
 	// readOnly is set when the file exists but couldn't be loaded and stays
 	// in place: saving would overwrite it.
 	readOnly bool
@@ -35,7 +37,7 @@ type devState struct {
 // missing file yields an empty state, an unparsable one is set aside, and an
 // unreadable one is left untouched with saving disabled.
 func loadDevState(warn io.Writer) *devState {
-	s := &devState{doc: map[string]any{}, plugins: map[string]any{}}
+	s := &devState{doc: map[string]any{}, plugins: map[string]any{}, marketplaces: map[string]any{}}
 	data, err := os.ReadFile(devStatePath())
 	if errors.Is(err, os.ErrNotExist) {
 		return s
@@ -58,6 +60,9 @@ func loadDevState(warn io.Writer) *devState {
 	}
 	if p, ok := s.doc["plugins"].(map[string]any); ok {
 		s.plugins = p
+	}
+	if m, ok := s.doc["marketplaces"].(map[string]any); ok {
+		s.marketplaces = m
 	}
 	return s
 }
@@ -100,6 +105,11 @@ func (s *devState) save() error {
 		return fmt.Errorf("%s could not be loaded, not overwriting it", devStatePath())
 	}
 	s.doc["plugins"] = s.plugins
+	if len(s.marketplaces) > 0 {
+		s.doc["marketplaces"] = s.marketplaces
+	} else {
+		delete(s.doc, "marketplaces")
+	}
 	data, err := json.MarshalIndent(s.doc, "", "  ")
 	if err != nil {
 		return err
