@@ -67,9 +67,11 @@ Point a plugin to a local source directory for development. Patches `installPath
 cplugins dev my-plugin@my-marketplace ~/src/my-marketplace/plugins/my-plugin
 ```
 
+For a plugin of a marketplace added from a local directory, Claude Code reads the marketplace folder, not `installPath`. When `<path>` is the plugin's folder inside another checkout of that marketplace (a git worktree, say), `dev` repoints the whole marketplace at that checkout through `claude plugin marketplace add`, which needs `claude` in `PATH`. Any other `<path>` gets a warning.
+
 ### `cplugins undev <plugin@marketplace>`
 
-Restore the marketplace version of a dev-mode plugin. Re-caches the plugin from its marketplace source and points `installPath` back at the cache.
+Restore the marketplace version of a dev-mode plugin. Re-caches the plugin from its marketplace source and points `installPath` back at the cache. A directory marketplace that `dev` repointed goes back to its original folder.
 
 ```bash
 cplugins undev my-plugin@my-marketplace
@@ -117,7 +119,7 @@ Health states:
 
 ### `cplugins repair [plugin@marketplace]`
 
-Re-cache plugins whose `installPath` no longer exists (e.g. after a dev worktree was removed) by re-copying them from their marketplace source. Without arguments, repairs all broken plugins; with a plugin key, only that one.
+Re-cache plugins whose `installPath` no longer exists (e.g. after a dev worktree was removed) by re-copying them from their marketplace source. A directory marketplace that `dev` repointed at a checkout since removed goes back to its original folder first. Without arguments, repairs all broken plugins; with a plugin key, only that one.
 
 ```bash
 cplugins repair

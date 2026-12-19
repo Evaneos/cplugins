@@ -14,7 +14,11 @@ var devCmd = &cobra.Command{
 	Short: "Point a plugin's installPath directly to a local source directory",
 	Long: `Patch installed_plugins.json so the plugin loads directly from a local
 directory instead of the marketplace cache. Changes to the source are
-immediately reflected on the next /reload-plugins without any session restart.`,
+immediately reflected on the next /reload-plugins without any session restart.
+
+For a directory marketplace, when path is the plugin's folder inside another
+checkout of that marketplace (a git worktree, say), dev also repoints the
+marketplace at that checkout, for all its plugins; undev points it back.`,
 	Args:              cobra.ExactArgs(2),
 	ValidArgsFunction: completeDevArgs,
 	RunE:              runDev,
@@ -31,7 +35,8 @@ func runDev(cmd *cobra.Command, args []string) error {
 	}
 
 	key := args[0]
-	if _, ok := plugins[key]; !ok {
+	plugin, ok := plugins[key]
+	if !ok {
 		return fmt.Errorf("plugin %q not found in installed_plugins.json", key)
 	}
 
@@ -46,13 +51,25 @@ func runDev(cmd *cobra.Command, args []string) error {
 	}
 
 	state := loadDevState(cmd.ErrOrStderr())
+	marketplaces, err := claude.ParseMarketplaces(marketplacesPath())
+	if err != nil {
+		fmt.Fprintf(cmd.ErrOrStderr(), "⚠ reading marketplaces: %v; a directory marketplace is left as is\n", err)
+	}
+	undoRepoint := func() {}
+	if mp, ok := marketplaces[plugin.Marketplace]; ok && mp.IsDirectory() {
+		if undoRepoint, err = repointForDev(cmd.OutOrStdout(), cmd.ErrOrStderr(), state, plugin, mp, devPath); err != nil {
+			return err
+		}
+	}
 	if err := state.record(key, devPath); err != nil {
+		undoRepoint()
 		return fmt.Errorf("recording dev mode: %w", err)
 	}
 	if err := claude.PatchInstallPaths(installedPluginsPath(), key, func(_, _ string) string {
 		return devPath
 	}); err != nil {
 		_ = state.forget(key)
+		undoRepoint()
 		return fmt.Errorf("patching installPath: %w", err)
 	}
 

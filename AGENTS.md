@@ -27,8 +27,8 @@ e2e/
 
 ## Commands
 
-- `dev <plugin@marketplace> <path>` — patch `installPath` to a local source dir
-- `undev <plugin@marketplace>` — re-cache the plugin from its marketplace source and point `installPath` back at the cache
+- `dev <plugin@marketplace> <path>` — patch `installPath` to a local source dir; for a directory marketplace, also repoint the marketplace at the checkout holding `<path>`
+- `undev <plugin@marketplace>` — re-cache the plugin from its marketplace source and point `installPath` back at the cache; point a repointed directory marketplace back at its origin
 - `status [plugin@marketplace]` (aliases `ls`, `list`) — list plugins and their health; user-scope always visible, project-scope filtered by CWD
 - `repair [plugin@marketplace]` — re-cache plugins whose `installPath` no longer exists; re-point plugins recorded by `dev` at their dev path when Claude Code's auto-update moved them back to the cache; drop an empty `projectPath` from user-scope installs so `claude plugin uninstall` finds them
 - `prune` — remove project-scope installs whose `projectPath` no longer exists, dropping the plugin's key entirely once none are left
@@ -47,6 +47,7 @@ e2e/
 - Dev mode is recorded in `<claudeDir>/cplugins/dev.json` (`cmd/devstate.go`): `dev` writes the entry, `repair` records dev-mode plugins it finds unrecorded, `undev` and `repair` drop it when the plugin leaves dev mode or its dev path disappears
 - `installed_plugins.json` installPath patches are via `claude.PatchInstallPaths`/`claude.PatchInstalls`; install removal is via `claude.RemoveInstalls`; empty user-scope `projectPath` removal is via `claude.DropEmptyUserProjectPaths`
 - Never modify `known_marketplaces.json` — delegate to `claude plugin marketplace add/remove`
+- Dev mode of a directory-marketplace plugin repoints the marketplace itself (`claude plugin marketplace add`, the one sanctioned way to change `known_marketplaces.json`) and records its origin in the dev state; `undev` and `repair` restore it (`cmd/devmarketplace.go`)
 - `claude-plugins-official` plugins are always skipped (managed by Claude Code)
 - `claudeDir()` (`cmd/helpers.go`) resolves `$CLAUDE_CONFIG_DIR` when non-empty, else `~/.claude` — every path helper (`installedPluginsPath`, `marketplacesPath`, `cacheBaseDir`, `settingsPaths`) goes through it
 - `status`'s `ENABLED` column reads `enabledPlugins` from the settings chain (`claude.MergeEnabledPlugins`/`claude.IsPluginEnabled`) — `claude plugin list --json` exposes the same field but costs ~1s per call, prohibitive for `status` and for shell completion; a key absent from every settings file is enabled

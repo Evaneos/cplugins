@@ -9,6 +9,7 @@ import (
 )
 
 type marketplaceManifest struct {
+	Name     string `json:"name"`
 	Metadata struct {
 		PluginRoot string `json:"pluginRoot"`
 	} `json:"metadata"`
@@ -55,4 +56,18 @@ func PluginSourceDir(root, name string) (string, error) {
 		return filepath.Join(root, rel), nil
 	}
 	return "", fmt.Errorf("plugin %q not listed in %s", name, path)
+}
+
+// MarketplaceName returns the name declared by <root>/.claude-plugin/marketplace.json.
+func MarketplaceName(root string) (string, error) {
+	path := filepath.Join(root, ".claude-plugin", "marketplace.json")
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return "", fmt.Errorf("reading marketplace manifest: %w", err)
+	}
+	var m marketplaceManifest
+	if err := json.Unmarshal(data, &m); err != nil {
+		return "", fmt.Errorf("parsing marketplace manifest: %w", err)
+	}
+	return m.Name, nil
 }

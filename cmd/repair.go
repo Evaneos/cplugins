@@ -64,6 +64,35 @@ func runRepair(cmd *cobra.Command, args []string) error {
 	}
 
 	repaired := 0
+	// Before the recache below, which reads each marketplace from its source:
+	// a dev checkout removed with its marketplace pointed at it would leave
+	// every plugin of that marketplace unloadable.
+	restoredAny := false
+	for _, name := range devState.marketplaceNames() {
+		if len(args) > 0 && name != targets[0].Marketplace {
+			continue
+		}
+		restored, err := restoreMarketplace(cmd.OutOrStdout(), devState, marketplaces, name)
+		if err != nil {
+			fmt.Fprintf(cmd.ErrOrStderr(), "⚠ marketplace %s: %v\n", name, err)
+			continue
+		}
+		if restored {
+			restoredAny = true
+			repaired++
+		}
+	}
+	if restoredAny {
+		if plugins, marketplaces, err = loadResources(); err != nil {
+			return err
+		}
+		for i, p := range targets {
+			if fresh, ok := plugins[p.Key]; ok {
+				targets[i] = fresh
+			}
+		}
+	}
+
 	for _, p := range targets {
 		if p.Marketplace != claude.OfficialMarketplace {
 			dropped, err := claude.DropEmptyUserProjectPaths(installedPluginsPath(), p.Key)
